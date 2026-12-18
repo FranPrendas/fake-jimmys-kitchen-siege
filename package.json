@@ -1,0 +1,18 @@
+{
+  "name": "fake-jimmys-kitchen-siege",
+  "version": "1.0.0",
+  "description": "Fake Jimmy's Kitchen Siege - 3D Co-op Dungeon ARPG (Diablo/WoW inspired) para navegador y Netlify",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host"
+  },
+  "dependencies": {
+    "peerjs": "^1.5.4",
+    "three": "^0.172.0"
+  },
+  "devDependencies": {
+    "vite": "^6.2.0"
+  }
+}
