@@ -40,10 +40,10 @@ export class SceneManager {
     this.shakeMag = 0;
 
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.35));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.12;
 
@@ -77,6 +77,7 @@ export class SceneManager {
     this.lobbyLastDragX = 0;
     this.lobbySpot = null;
     this.torchLights = [];
+    this.zoneLights = [];
     this.godRays = [];
     this.mistPlanes = [];
     this.dustPoints = null;
@@ -137,7 +138,7 @@ export class SceneManager {
       this.composer = new EffectComposer(this.renderer);
       this.composer.addPass(new RenderPass(this.scene, this.camera));
       this.bloomPass = new UnrealBloomPass(
-        new THREE.Vector2(window.innerWidth, window.innerHeight),
+        new THREE.Vector2(Math.floor(window.innerWidth / 2), Math.floor(window.innerHeight / 2)),
         0.34,
         0.45,
         0.82
@@ -166,7 +167,7 @@ export class SceneManager {
       this.composer.setSize(window.innerWidth, window.innerHeight);
     }
     if (this.bloomPass) {
-      this.bloomPass.setSize(window.innerWidth, window.innerHeight);
+      this.bloomPass.setSize(Math.floor(window.innerWidth / 2), Math.floor(window.innerHeight / 2));
     }
   }
 
@@ -178,7 +179,7 @@ export class SceneManager {
     const dir = new THREE.DirectionalLight(0xffebd0, 1.55);
     dir.position.set(18, 44, 24);
     dir.castShadow = true;
-    dir.shadow.mapSize.set(2048, 2048);
+    dir.shadow.mapSize.set(1024, 1024);
     dir.shadow.camera.left = -64;
     dir.shadow.camera.right = 64;
     dir.shadow.camera.top = 36;
@@ -232,6 +233,8 @@ export class SceneManager {
     const bossArenaLight = new THREE.PointLight(0xffcf94, 22, 42, 1.25);
     bossArenaLight.position.set(76, 11.5, 2.5);
     this.scene.add(bossArenaLight);
+
+    this.zoneLights.push(hubLight, lobbyFill, bodegaLight, sinkLight, islandLight, ovenLight, bossArenaLight);
 
     // Rim light azul frío estilo Blizzard (WoW/Diablo) para recortar siluetas de personajes
     const rimLight = new THREE.DirectionalLight(0x5da4ff, 1.15);
@@ -520,8 +523,8 @@ export class SceneManager {
   buildAmbientEmbers() {
     const spriteTex = this.createSoftParticleTexture();
 
-    // 1. ~260 motas de polvo / esporas flotando suavemente por las 5 zonas
-    const dustCount = 260;
+    // 1. ~140 motas de polvo / esporas flotando suavemente por las 5 zonas
+    const dustCount = 140;
     const dustPos = new Float32Array(dustCount * 3);
     const dustCol = new Float32Array(dustCount * 3);
     const dustSpeeds = new Float32Array(dustCount);
@@ -556,13 +559,13 @@ export class SceneManager {
     this.dustSpeeds = dustSpeeds;
     this.scene.add(this.dustPoints);
 
-    // 2. ~120 brasas incandescentes alrededor del Lobby, fogata y Horno de Fake Jimmy
-    const emberCount = 120;
+    // 2. ~65 brasas incandescentes alrededor del Lobby, fogata y Horno de Fake Jimmy
+    const emberCount = 65;
     const emberPos = new Float32Array(emberCount * 3);
     const emberBaseX = new Float32Array(emberCount);
     const emberSpeed = new Float32Array(emberCount);
     for (let i = 0; i < emberCount; i++) {
-      const isAltar = i < 72;
+      const isAltar = i < 40;
       const bx = isAltar ? 62 + Math.random() * 32 : -84 + Math.random() * 11;
       emberBaseX[i] = bx;
       emberPos[i * 3] = bx;
@@ -1431,10 +1434,19 @@ export class SceneManager {
     }
   }
 
-  updateAmbientAtmosphere(dt) {
-    // Parpadeo cálido de antorchas
+  updateAmbientAtmosphere(dt, focusX = null) {
+    const cx = focusX !== null ? focusX : this.camTarget.x;
+    // Culling por distancia de luces de zona y antorchas (reduce luces activas de ~26 a ~5 -> mucho más FPS!)
+    for (const zl of this.zoneLights) {
+      zl.visible = Math.abs(zl.position.x - cx) < 42;
+    }
+    // Parpadeo cálido de antorchas cercanas
     for (const t of this.torchLights) {
-      t.light.intensity = t.base + Math.sin(this.time * 11 + t.phase) * 1.8 + Math.cos(this.time * 19 + t.phase) * 0.9;
+      const near = Math.abs(t.light.position.x - cx) < 36;
+      t.light.visible = near;
+      if (near) {
+        t.light.intensity = t.base + Math.sin(this.time * 11 + t.phase) * 1.8 + Math.cos(this.time * 19 + t.phase) * 0.9;
+      }
     }
     // Motas de polvo / esporas flotando suavemente
     if (this.dustPoints) {

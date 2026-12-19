@@ -7,6 +7,33 @@ import { Peer } from 'peerjs';
 
 const PEER_PREFIX = 'fjks-kitchen-v1-';
 
+// STUN + TURN públicos gratuitos (OpenRelay/Metered) para atravesar NAT simétrico / CGNAT entre amigos
+const ICE_SERVERS = [
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'stun:stun1.l.google.com:19302' },
+  { urls: 'stun:stun.relay.metered.ca:80' },
+  {
+    urls: 'turn:global.relay.metered.ca:80',
+    username: 'e8dd65b92f6dde54a428b2d5',
+    credential: '702/0A3sA1yW9e2V'
+  },
+  {
+    urls: 'turn:global.relay.metered.ca:80?transport=tcp',
+    username: 'e8dd65b92f6dde54a428b2d5',
+    credential: '702/0A3sA1yW9e2V'
+  },
+  {
+    urls: 'turn:global.relay.metered.ca:443',
+    username: 'e8dd65b92f6dde54a428b2d5',
+    credential: '702/0A3sA1yW9e2V'
+  },
+  {
+    urls: 'turns:global.relay.metered.ca:443?transport=tcp',
+    username: 'e8dd65b92f6dde54a428b2d5',
+    credential: '702/0A3sA1yW9e2V'
+  }
+];
+
 export function generateRoomCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let out = '';
@@ -58,24 +85,29 @@ export class NetworkManager {
       const peerId = `${PEER_PREFIX}${code}`;
       const peer = new Peer(peerId, {
         debug: 1,
+        pingInterval: 5000,
         config: {
-          iceServers: [
-            { urls: 'stun:stun.l.google.com:19302' },
-            { urls: 'stun:stun1.l.google.com:19302' },
-            { urls: 'stun:stun2.l.google.com:19302' }
-          ]
+          iceServers: ICE_SERVERS,
+          iceCandidatePoolSize: 4
         }
       });
       this.peer = peer;
 
       const timer = setTimeout(() => {
         reject(new Error('Tiempo de espera agotado al abrir sala WebRTC.'));
-      }, 12000);
+      }, 15000);
 
       peer.on('open', () => {
         clearTimeout(timer);
         this.mode = 'host';
         resolve({ ok: true, roomCode: code });
+      });
+
+      // Mantener viva la sala si 0.peerjs.com desconecta el socket de señalización por inactividad
+      peer.on('disconnected', () => {
+        if (this.mode === 'host' && this.peer === peer && !peer.destroyed) {
+          try { peer.reconnect(); } catch {}
+        }
       });
 
       peer.on('error', (err) => {
@@ -122,21 +154,20 @@ export class NetworkManager {
     return new Promise((resolve, reject) => {
       const peer = new Peer(undefined, {
         debug: 1,
+        pingInterval: 5000,
         config: {
-          iceServers: [
-            { urls: 'stun:stun.l.google.com:19302' },
-            { urls: 'stun:stun1.l.google.com:19302' }
-          ]
+          iceServers: ICE_SERVERS,
+          iceCandidatePoolSize: 4
         }
       });
       this.peer = peer;
 
       const timer = setTimeout(() => {
-        reject(new Error(`No se encontró la sala "${clean}". Verifica que el Host la tenga abierta.`));
-      }, 12000);
+        reject(new Error(`Tiempo agotado conectando a la sala "${clean}". Verifica que el Host siga en línea o recarguen la página.`));
+      }, 22000);
 
       peer.on('open', () => {
-        const conn = peer.connect(`${PEER_PREFIX}${clean}`, { reliable: true });
+        const conn = peer.connect(`${PEER_PREFIX}${clean}`, { reliable: true, serialization: 'json' });
         this.hostConn = conn;
 
         conn.on('open', () => {
@@ -170,7 +201,11 @@ export class NetworkManager {
 
       peer.on('error', (err) => {
         clearTimeout(timer);
-        reject(new Error(err?.message || `No se pudo conectar a la sala ${clean}.`));
+        if (err?.type === 'peer-unavailable') {
+          reject(new Error(`No se encontró la sala "${clean}". Verifica el código y que el Host la tenga abierta.`));
+        } else {
+          reject(new Error(err?.message || `No se pudo conectar a la sala ${clean}.`));
+        }
       });
     });
   }
