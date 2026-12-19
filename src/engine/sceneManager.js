@@ -92,6 +92,9 @@ export class SceneManager {
     this.targetDirColor = new THREE.Color(0xffebd0);
 
     this.time = 0;
+    this.quality = 'high';
+    this.useComposer = true;
+    this.maxLightDist = 42;
     this.setupEnvironmentAndComposer();
     this.setupLighting();
     this.buildKitchenDungeon();
@@ -152,11 +155,34 @@ export class SceneManager {
   }
 
   renderFrame() {
-    if (this.composer) {
+    if (this.composer && this.useComposer) {
       this.composer.render();
     } else {
       this.renderer.render(this.scene, this.camera);
     }
+  }
+
+  // Calidad gráfica: 'high' | 'medium' | 'low' (para PCs / laptops con GPU integrada)
+  setQuality(level) {
+    const q = ['high', 'medium', 'low'].includes(level) ? level : 'high';
+    this.quality = q;
+    const low = q === 'low';
+    const med = q === 'medium';
+    const dpr = window.devicePixelRatio || 1;
+    this.renderer.setPixelRatio(Math.min(dpr, low ? 0.7 : (med ? 1.0 : 1.35)));
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    if (this.composer) this.composer.setSize(window.innerWidth, window.innerHeight);
+    this.useComposer = q === 'high';
+    if (this.dirLight) this.dirLight.castShadow = !low;
+    this.maxLightDist = low ? 24 : (med ? 32 : 42);
+    for (const r of this.godRays) r.mesh.visible = !low;
+    for (const m of this.mistPlanes) m.mesh.visible = q === 'high';
+    if (this.dustPoints) this.dustPoints.visible = !low;
+    if (this.emberPoints) this.emberPoints.visible = !low;
+    for (const fl of this.flashLights) {
+      if (low) { fl.light.visible = false; fl.life = 0; }
+    }
+    this.flashEnabled = !low;
   }
 
   onResize() {
@@ -1438,11 +1464,11 @@ export class SceneManager {
     const cx = focusX !== null ? focusX : this.camTarget.x;
     // Culling por distancia de luces de zona y antorchas (reduce luces activas de ~26 a ~5 -> mucho más FPS!)
     for (const zl of this.zoneLights) {
-      zl.visible = Math.abs(zl.position.x - cx) < 42;
+      zl.visible = Math.abs(zl.position.x - cx) < this.maxLightDist;
     }
     // Parpadeo cálido de antorchas cercanas
     for (const t of this.torchLights) {
-      const near = Math.abs(t.light.position.x - cx) < 36;
+      const near = Math.abs(t.light.position.x - cx) < this.maxLightDist - 6;
       t.light.visible = near;
       if (near) {
         t.light.intensity = t.base + Math.sin(this.time * 11 + t.phase) * 1.8 + Math.cos(this.time * 19 + t.phase) * 0.9;
@@ -1659,7 +1685,7 @@ export class SceneManager {
   // ---- PARTÍCULAS & TEXTO FLOTANTE PROYECTADO ----
   spawnBurst(x, y, z, color = 0xff9933, count = 12) {
     // Destello de luz dinámica puntual en el impacto/hechizo
-    const slot = this.flashLights.find((f) => f.life <= 0) || this.flashLights[0];
+    const slot = this.flashEnabled === false ? null : (this.flashLights.find((f) => f.life <= 0) || this.flashLights[0]);
     if (slot) {
       slot.light.color.setHex(color);
       slot.light.position.set(x, Math.max(1.1, y), z);

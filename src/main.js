@@ -1072,34 +1072,17 @@ $('btn-start-host').onclick = async () => {
   }
 };
 
-function extractRoomCode(raw) {
-  const txt = String(raw || '').trim();
-  if (!txt) return '';
-  // Si pegaron el enlace completo (?room=XXXXX), extraer el código automáticamente
-  const m = txt.match(/[?&]room=([a-zA-Z0-9_-]+)/i);
-  if (m && m[1]) return m[1].toUpperCase();
-  return txt.replace(/^SALA\s+/i, '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
-}
-
-$('inp-join-code').addEventListener('paste', () => {
-  setTimeout(() => {
-    const cleaned = extractRoomCode($('inp-join-code').value);
-    if (cleaned) $('inp-join-code').value = cleaned;
-  }, 0);
-});
-
 $('btn-join-room').onclick = async () => {
-  const code = extractRoomCode($('inp-join-code').value);
-  $('inp-join-code').value = code;
-  if (!code) {
-    setLobbyStatus('Ingresa el código de sala del Host (ej: RATA7) o pega el link.');
+  const raw = $('inp-join-code').value.trim();
+  if (!raw) {
+    setLobbyStatus('Ingresa el código de sala o pega el link de invitación del Host.');
     return;
   }
-  setLobbyStatus(`Conectando con la cocina de ${code}...`);
+  setLobbyStatus('Conectando...');
   try {
-    await net.joinRoom(code, buildLocalProfile());
+    const res = await net.joinRoom(raw, buildLocalProfile(), (msg) => setLobbyStatus(msg));
     setLobbyStatus('');
-    enterGameUI(code, false);
+    enterGameUI(res.roomCode, false);
   } catch (err) {
     setLobbyStatus(`No se pudo conectar: ${err.message}`);
   }
@@ -1316,14 +1299,67 @@ function gameLoop(now) {
 
     if (latestSnapshot) {
       sceneMgr.syncState(latestSnapshot, character.id, dt);
-      minimap.render(latestSnapshot, character.id);
-      updateHudFromSnapshot(latestSnapshot);
+      // HUD y minimapa a ~12 Hz (reconstruir DOM cada frame causaba lag)
+      if (now - lastHudUpdate >= 80) {
+        lastHudUpdate = now;
+        minimap.render(latestSnapshot, character.id);
+        updateHudFromSnapshot(latestSnapshot);
+      }
     }
   } else {
     // Selección de personaje 3D en vivo (estilo Diablo IV / WoW)
     sceneMgr.renderLobbyPreview(character, dt);
   }
+
+  trackFpsAndAutoQuality(now);
 }
+
+// ---- CALIDAD GRÁFICA + DETECCIÓN AUTOMÁTICA DE LAG ----
+let lastHudUpdate = 0;
+const GFX_KEY = 'fjks_gfx_v1';
+let gfxMode = 'auto';
+try { gfxMode = JSON.parse(localStorage.getItem(GFX_KEY) || '{}').mode || 'auto'; } catch {}
+let autoLevel = (navigator.hardwareConcurrency || 8) <= 4 ? 'medium' : 'high';
+let fpsFrames = 0;
+let fpsWindowStart = performance.now();
+let lowFpsStrikes = 0;
+
+function applyGfxMode() {
+  sceneMgr.setQuality(gfxMode === 'auto' ? autoLevel : gfxMode);
+  const sel = $('sel-gfx-quality');
+  if (sel) sel.value = gfxMode;
+}
+
+function trackFpsAndAutoQuality(now) {
+  fpsFrames += 1;
+  const elapsed = now - fpsWindowStart;
+  if (elapsed < 2000) return;
+  const fps = (fpsFrames * 1000) / elapsed;
+  fpsFrames = 0;
+  fpsWindowStart = now;
+  const fpsEl = $('gfx-fps');
+  if (fpsEl) fpsEl.textContent = `${Math.round(fps)} FPS · ${sceneMgr.quality.toUpperCase()}`;
+  if (gfxMode !== 'auto' || document.hidden) return;
+  if (fps < 40) {
+    lowFpsStrikes += 1;
+    if (lowFpsStrikes >= 2 && autoLevel !== 'low') {
+      autoLevel = autoLevel === 'high' ? 'medium' : 'low';
+      lowFpsStrikes = 0;
+      applyGfxMode();
+      addChatLine('SISTEMA', `Calidad gráfica bajada a ${autoLevel.toUpperCase()} por rendimiento (cámbiala en [M]).`);
+    }
+  } else {
+    lowFpsStrikes = 0;
+  }
+}
+
+$('sel-gfx-quality').addEventListener('change', (e) => {
+  gfxMode = e.target.value;
+  try { localStorage.setItem(GFX_KEY, JSON.stringify({ mode: gfxMode })); } catch {}
+  lowFpsStrikes = 0;
+  applyGfxMode();
+});
+applyGfxMode();
 
 // ---- ARRANQUE ----
 renderLobbyState();

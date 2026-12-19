@@ -7,32 +7,35 @@ import { Peer } from 'peerjs';
 
 const PEER_PREFIX = 'fjks-kitchen-v1-';
 
-// STUN + TURN públicos gratuitos (OpenRelay/Metered) para atravesar NAT simétrico / CGNAT entre amigos
+// STUN + TURN públicos gratuitos (Google, Cloudflare y OpenRelay oficial)
 const ICE_SERVERS = [
   { urls: 'stun:stun.l.google.com:19302' },
   { urls: 'stun:stun1.l.google.com:19302' },
-  { urls: 'stun:stun.relay.metered.ca:80' },
+  { urls: 'stun:stun.cloudflare.com:3478' },
+  { urls: 'stun:openrelay.metered.ca:80' },
   {
-    urls: 'turn:global.relay.metered.ca:80',
-    username: 'e8dd65b92f6dde54a428b2d5',
-    credential: '702/0A3sA1yW9e2V'
+    urls: 'turn:openrelay.metered.ca:80',
+    username: 'openrelayproject',
+    credential: 'openrelayproject'
   },
   {
-    urls: 'turn:global.relay.metered.ca:80?transport=tcp',
-    username: 'e8dd65b92f6dde54a428b2d5',
-    credential: '702/0A3sA1yW9e2V'
+    urls: 'turn:openrelay.metered.ca:443',
+    username: 'openrelayproject',
+    credential: 'openrelayproject'
   },
   {
-    urls: 'turn:global.relay.metered.ca:443',
-    username: 'e8dd65b92f6dde54a428b2d5',
-    credential: '702/0A3sA1yW9e2V'
-  },
-  {
-    urls: 'turns:global.relay.metered.ca:443?transport=tcp',
-    username: 'e8dd65b92f6dde54a428b2d5',
-    credential: '702/0A3sA1yW9e2V'
+    urls: 'turn:openrelay.metered.ca:443?transport=tcp',
+    username: 'openrelayproject',
+    credential: 'openrelayproject'
   }
 ];
+
+export function extractRoomCode(raw) {
+  const txt = String(raw || '').trim();
+  const match = txt.match(/[?&]room=([A-Za-z0-9]+)/i);
+  const candidate = match ? match[1] : txt;
+  return candidate.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+}
 
 export function generateRoomCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -48,10 +51,15 @@ export class NetworkManager {
     this.roomCode = '';
     this.connections = new Map(); // peerId -> DataConnection (en Host)
     this.hostConn = null;         // DataConnection al Host (en Client)
+    this.keepAliveTimer = null;
     this.handlers = handlers;
   }
 
   disconnect() {
+    if (this.keepAliveTimer) {
+      clearInterval(this.keepAliveTimer);
+      this.keepAliveTimer = null;
+    }
     for (const conn of this.connections.values()) {
       try { conn.close(); } catch {}
     }
@@ -100,6 +108,12 @@ export class NetworkManager {
       peer.on('open', () => {
         clearTimeout(timer);
         this.mode = 'host';
+        // Keep-alive cada 20s: asegura que la sala nunca se caiga de 0.peerjs.com
+        this.keepAliveTimer = setInterval(() => {
+          if (this.mode === 'host' && this.peer === peer && !peer.destroyed && peer.disconnected) {
+            try { peer.reconnect(); } catch {}
+          }
+        }, 20000);
         resolve({ ok: true, roomCode: code });
       });
 
@@ -145,33 +159,80 @@ export class NetworkManager {
     });
   }
 
-  joinRoom(roomCode, joinPayload) {
+  joinRoom(roomCode, joinPayload, onProgress = null) {
     this.disconnect();
-    const clean = String(roomCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const clean = extractRoomCode(roomCode);
     if (!clean) return Promise.reject(new Error('Ingresa un código de sala válido.'));
     this.roomCode = clean;
 
     return new Promise((resolve, reject) => {
+      let settled = false;
+      let attempt = 0;
+      const MAX_ATTEMPTS = 3;
+      let attemptTimer = null;
+
+      const finishReject = (msg) => {
+        if (settled) return;
+        settled = true;
+        if (attemptTimer) clearTimeout(attemptTimer);
+        this.disconnect();
+        reject(new Error(msg));
+      };
+
+      onProgress?.(`Conectando al servidor de señalización...`);
       const peer = new Peer(undefined, {
         debug: 1,
         pingInterval: 5000,
         config: {
           iceServers: ICE_SERVERS,
-          iceCandidatePoolSize: 4
+          iceCandidatePoolSize: 6
         }
       });
       this.peer = peer;
 
-      const timer = setTimeout(() => {
-        reject(new Error(`Tiempo agotado conectando a la sala "${clean}". Verifica que el Host siga en línea o recarguen la página.`));
-      }, 22000);
+      const openBrokerTimer = setTimeout(() => {
+        finishReject('No respondió el servidor WebRTC (0.peerjs.com). Reintenta en unos segundos.');
+      }, 10000);
 
-      peer.on('open', () => {
+      const tryConnect = () => {
+        if (settled || peer.destroyed) return;
+        attempt += 1;
+        if (attempt > MAX_ATTEMPTS) {
+          finishReject(`No se pudo abrir canal P2P con "${clean}" tras ${MAX_ATTEMPTS} intentos. Pídele al Host que recargue o abra una sala nueva.`);
+          return;
+        }
+        onProgress?.(`Conectando con el Host ${clean} (intento ${attempt}/${MAX_ATTEMPTS})...`);
+
+        if (this.hostConn) {
+          try { this.hostConn.close(); } catch {}
+          this.hostConn = null;
+        }
+
         const conn = peer.connect(`${PEER_PREFIX}${clean}`, { reliable: true, serialization: 'json' });
         this.hostConn = conn;
 
+        if (attemptTimer) clearTimeout(attemptTimer);
+        attemptTimer = setTimeout(() => {
+          if (!settled && !conn.open) {
+            tryConnect();
+          }
+        }, 8000);
+
+        // Si WebRTC ICE falla rápido, reintentar de inmediato sin esperar los 8s
+        const pc = conn.peerConnection;
+        if (pc) {
+          pc.addEventListener('iceconnectionstatechange', () => {
+            if (!settled && !conn.open && pc.iceConnectionState === 'failed') {
+              if (attemptTimer) clearTimeout(attemptTimer);
+              tryConnect();
+            }
+          });
+        }
+
         conn.on('open', () => {
-          clearTimeout(timer);
+          if (settled) return;
+          settled = true;
+          if (attemptTimer) clearTimeout(attemptTimer);
           this.mode = 'client';
           conn.send({ t: 'join', profile: joinPayload });
           resolve({ ok: true, roomCode: clean });
@@ -193,18 +254,27 @@ export class NetworkManager {
           }
         });
 
-        conn.on('error', (err) => {
-          clearTimeout(timer);
-          reject(new Error(err?.message || 'Error conectando con el Host.'));
+        conn.on('error', () => {
+          if (!settled) {
+            if (attemptTimer) clearTimeout(attemptTimer);
+            tryConnect();
+          }
         });
+      };
+
+      peer.on('open', () => {
+        clearTimeout(openBrokerTimer);
+        tryConnect();
       });
 
       peer.on('error', (err) => {
-        clearTimeout(timer);
+        clearTimeout(openBrokerTimer);
         if (err?.type === 'peer-unavailable') {
-          reject(new Error(`No se encontró la sala "${clean}". Verifica el código y que el Host la tenga abierta.`));
+          finishReject(`No se encontró la sala "${clean}". Verifica el código y que el Host siga con la pestaña abierta.`);
+        } else if (!settled && attempt < MAX_ATTEMPTS) {
+          tryConnect();
         } else {
-          reject(new Error(err?.message || `No se pudo conectar a la sala ${clean}.`));
+          finishReject(err?.message || `No se pudo conectar a la sala ${clean}.`);
         }
       });
     });

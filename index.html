@@ -273,7 +273,7 @@
         </p>
         <label class="gothic-field">
           <span>CÓDIGO DE SALA O LINK DE INVITACIÓN</span>
-          <input id="inp-join-code" class="gothic-input code-input" type="text" maxlength="180" placeholder="EJ: RATA7 o pega el link" />
+          <input id="inp-join-code" class="gothic-input code-input" type="text" maxlength="160" placeholder="EJ: RATA7" />
         </label>
         <button id="btn-join-room" class="forged-btn crimson" type="button">ENTRAR A LA INCURSIÓN</button>
       </div>
@@ -381,6 +381,15 @@
           <option value="lobby">Forzar: Tema del Lobby</option>
           <option value="dungeon">Forzar: Marcha de la Mazmorra</option>
           <option value="boss">Forzar: Combate contra Fake Jimmy</option>
+        </select>
+      </label>
+      <label class="gothic-field">
+        <span>CALIDAD GRÁFICA (SI TE VA LENTO, BAJALA) · <b id="gfx-fps">-- FPS</b></span>
+        <select id="sel-gfx-quality" class="gothic-input">
+          <option value="auto">Automática (baja sola si hay lag)</option>
+          <option value="high">Alta (bloom, sombras, rayos de luz)</option>
+          <option value="medium">Media (sin bloom)</option>
+          <option value="low">Baja (PC lenta / laptop)</option>
         </select>
       </label>
       <div class="audio-actions-row">
