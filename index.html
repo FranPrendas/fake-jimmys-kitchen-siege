@@ -66,6 +66,8 @@
         <span class="cur-item" title="Migajas de Oro"><i id="ico-gold"></i><b id="hud-gold">0</b></span>
       </div>
 
+      <button id="hud-fps-pill" class="fps-pill" type="button" title="Clic para abrir Configuración de Gráficos y Audio [M]">-- FPS · AUTO</button>
+
       <div class="micro-menu">
         <button id="btn-inv" class="micro-btn" type="button" title="Equipo e Inventario [I]">
           <span id="ico-btn-inv"></span><kbd>I</kbd>
@@ -76,8 +78,8 @@
         <button id="btn-host-cfg" class="micro-btn hidden" type="button" title="Panel de Dificultad del Host [H]">
           <span id="ico-btn-host"></span><kbd>H</kbd>
         </button>
-        <button id="btn-audio-hud" class="micro-btn" type="button" title="Configuración de Música y Audio [M]">
-          <span id="ico-btn-audio">♫</span><kbd>M</kbd>
+        <button id="btn-audio-hud" class="micro-btn" type="button" title="Configuración de Gráficos y Audio [M]">
+          <span id="ico-btn-audio">⚙</span><kbd>M</kbd>
         </button>
         <button id="btn-mute" class="micro-btn" type="button" title="Silenciar / Activar Audio">
           <span id="ico-btn-mute"></span>
@@ -220,7 +222,7 @@
       <div id="hero-plaque-class" class="plaque-class">PENITENTE DE LA HOJA</div>
       <div id="hero-plaque-passive" class="plaque-passive">Voto de Sangre: +22% daño contra enemigos que sufren Sangrado.</div>
       <div class="plaque-actions">
-        <button id="btn-lobby-audio" class="stone-mini-btn audio-pill-btn" type="button" title="Configurar Música Épica y SFX [M]">♫ Audio y Música</button>
+        <button id="btn-lobby-audio" class="stone-mini-btn audio-pill-btn" type="button" title="Configurar Gráficos, Calidad FPS, Música y SFX [M]">⚙ Gráficos y Audio</button>
       </div>
       <div class="plaque-models" id="loaded-models-status">KayKit Rigged CC0 + Poly Haven PBR · Listo para fake_jimmy.glb y rat_base.glb</div>
     </div>
@@ -358,7 +360,7 @@
   <section id="modal-audio" class="modal-backdrop hidden">
     <div class="grimoire-window gothic-frame">
       <div class="modal-head">
-        <h2>AUDIO Y MÚSICA ÉPICA</h2>
+        <h2>CONFIGURACIÓN · GRÁFICOS Y AUDIO</h2>
         <button class="close-modal-btn" data-close="modal-audio" type="button">✕</button>
       </div>
       <div class="audio-now-playing">

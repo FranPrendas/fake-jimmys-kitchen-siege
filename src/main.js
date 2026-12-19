@@ -1133,6 +1133,7 @@ function openAudioModal() {
 
 $('btn-lobby-audio').onclick = () => openAudioModal();
 $('btn-audio-hud').onclick = () => openAudioModal();
+$('hud-fps-pill').onclick = () => openAudioModal();
 $('rng-aud-master').addEventListener('input', (e) => {
   sound.updateSettings({ masterVolume: parseInt(e.target.value, 10) / 100 });
   syncAudioModalUI();
@@ -1337,8 +1338,11 @@ function trackFpsAndAutoQuality(now) {
   const fps = (fpsFrames * 1000) / elapsed;
   fpsFrames = 0;
   fpsWindowStart = now;
+  const label = `${Math.round(fps)} FPS · ${sceneMgr.quality.toUpperCase()}`;
   const fpsEl = $('gfx-fps');
-  if (fpsEl) fpsEl.textContent = `${Math.round(fps)} FPS · ${sceneMgr.quality.toUpperCase()}`;
+  if (fpsEl) fpsEl.textContent = label;
+  const hudFps = $('hud-fps-pill');
+  if (hudFps) hudFps.textContent = label;
   if (gfxMode !== 'auto' || document.hidden) return;
   if (fps < 40) {
     lowFpsStrikes += 1;

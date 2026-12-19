@@ -1157,53 +1157,9 @@ export function createEnemyMesh(enemyType) {
   enableShadows(bodyPivot);
   root.userData = { ...root.userData, bodyPivot, ring, insectLegs, antennae, elytra, rig: null, disposed: false };
 
-  // Usar SOLO los GLB 3D animados/proporcionales (cucarachas y hormigas mantienen su versión HD de 6 patas animadas!)
-  if (enemyType === 'moth') {
-    propLib.spawnRigged('enemy_wasp', { maxDim: 1.55 }).then((rig) => {
-      if (!rig || root.userData.disposed) return;
-      bodyPivot.children.forEach((c) => { c.visible = false; });
-      rig.wrapper.position.y = 0.65;
-      rig.cloned.traverse((o) => {
-        if (!o.isMesh || !o.material?.color) return;
-        const mn = (o.material.name || '').toLowerCase();
-        if (mn.includes('yellow')) o.material.color.setHex(0xd4b6f0);
-        if (mn.includes('orange')) o.material.color.setHex(0x88e862);
-      });
-      bodyPivot.add(rig.wrapper);
-      root.userData.wingL = null;
-      root.userData.wingR = null;
-      root.userData.rig = {
-        mixer: rig.mixer,
-        actions: rig.actions,
-        current: 'idle',
-        attackAnim: 'attack_1h'
-      };
-    });
-  } else if (enemyType === 'rag') {
-    propLib.spawnRigged('enemy_ghost', { maxDim: 1.75 }).then((rig) => {
-      if (!rig || root.userData.disposed) return;
-      bodyPivot.children.forEach((c) => { c.visible = false; });
-      rig.wrapper.position.y = 0.25;
-      rig.cloned.traverse((o) => {
-        if (!o.isMesh || !o.material) return;
-        const mn = (o.material.name || '').toLowerCase();
-        if (mn.includes('main') && o.material.color) {
-          o.material.color.setHex(0x5da87a);
-          if (o.material.emissive) {
-            o.material.emissive.setHex(0x2d7a4a);
-            o.material.emissiveIntensity = 0.45;
-          }
-        }
-      });
-      bodyPivot.add(rig.wrapper);
-      root.userData.rig = {
-        mixer: rig.mixer,
-        actions: rig.actions,
-        current: 'idle',
-        attackAnim: 'attack_1h'
-      };
-    });
-  } else if (enemyType === 'blender') {
+  // Usar blender.glb para la licuadora; polillas (moth), trapos (rag), cucarachas y hormigas
+  // usan sus modelos HD animados propios (siempre visibles, sin bugs de escala y mucho más rápidos en GPU!)
+  if (enemyType === 'blender') {
     propLib.spawn('enemy_blender', { height: 2.75 }).then((m) => {
       if (!m || root.userData.disposed) return;
       bodyPivot.children.forEach((c) => { c.visible = false; });

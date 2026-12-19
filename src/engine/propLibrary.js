@@ -209,11 +209,11 @@ class PropLibrary {
       cloned.position.y = -entry.minY * s;
     }
 
-    if (opts.noShadow) {
+    if (opts.noShadow || (opts.height && opts.height < 2.4)) {
       cloned.traverse((o) => {
         if (o.isMesh) {
           o.castShadow = false;
-          o.receiveShadow = false;
+          o.receiveShadow = !opts.noShadow;
         }
       });
     }

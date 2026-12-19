@@ -95,6 +95,8 @@ export class SceneManager {
     this.quality = 'high';
     this.useComposer = true;
     this.maxLightDist = 42;
+    this.enemyCullDist = 48;
+    this.envTexture = null;
     this.setupEnvironmentAndComposer();
     this.setupLighting();
     this.buildKitchenDungeon();
@@ -129,7 +131,8 @@ export class SceneManager {
     try {
       const pmrem = new THREE.PMREMGenerator(this.renderer);
       const room = new RoomEnvironment();
-      this.scene.environment = pmrem.fromScene(room, 0.04).texture;
+      this.envTexture = pmrem.fromScene(room, 0.04).texture;
+      this.scene.environment = this.envTexture;
       this.scene.environmentIntensity = 0.52;
       pmrem.dispose();
     } catch (err) {
@@ -162,27 +165,30 @@ export class SceneManager {
     }
   }
 
-  // Calidad gráfica: 'high' | 'medium' | 'low' (para PCs / laptops con GPU integrada)
+  // Calidad gráfica: 'high' | 'medium' | 'low' (optimizado para laptops y GPU integrada)
   setQuality(level) {
     const q = ['high', 'medium', 'low'].includes(level) ? level : 'high';
     this.quality = q;
     const low = q === 'low';
     const med = q === 'medium';
     const dpr = window.devicePixelRatio || 1;
-    this.renderer.setPixelRatio(Math.min(dpr, low ? 0.7 : (med ? 1.0 : 1.35)));
+    this.renderer.setPixelRatio(Math.min(dpr, low ? 0.75 : (med ? 1.0 : 1.25)));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     if (this.composer) this.composer.setSize(window.innerWidth, window.innerHeight);
     this.useComposer = q === 'high';
-    if (this.dirLight) this.dirLight.castShadow = !low;
-    this.maxLightDist = low ? 24 : (med ? 32 : 42);
-    for (const r of this.godRays) r.mesh.visible = !low;
+    this.renderer.shadowMap.enabled = q === 'high';
+    if (this.dirLight) this.dirLight.castShadow = q === 'high';
+    if (this.envTexture) this.scene.environment = low ? null : this.envTexture;
+    this.maxLightDist = low ? 22 : (med ? 30 : 42);
+    this.enemyCullDist = low ? 34 : (med ? 40 : 48);
+    for (const r of this.godRays) r.mesh.visible = q === 'high';
     for (const m of this.mistPlanes) m.mesh.visible = q === 'high';
     if (this.dustPoints) this.dustPoints.visible = !low;
     if (this.emberPoints) this.emberPoints.visible = !low;
     for (const fl of this.flashLights) {
       if (low) { fl.light.visible = false; fl.life = 0; }
     }
-    this.flashEnabled = !low;
+    this.flashEnabled = q === 'high';
   }
 
   onResize() {
@@ -1104,6 +1110,16 @@ export class SceneManager {
       const lerp = Math.min(1, dt * 14);
       mesh.position.x += (e.x - mesh.position.x) * lerp;
       mesh.position.z += (e.z - mesh.position.z) * lerp;
+
+      // Culling por distancia para enemigos de otras zonas (gran mejora de FPS!)
+      const farAway = !e.isBoss && Math.abs(mesh.position.x - this.camTarget.x) > this.enemyCullDist;
+      mesh.visible = !farAway;
+      if (farAway) {
+        const np = this.nameplates.get(`e_${e.id}`);
+        if (np) np.style.display = 'none';
+        continue;
+      }
+
       let diff = e.rot - mesh.rotation.y;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
