@@ -1072,10 +1072,27 @@ $('btn-start-host').onclick = async () => {
   }
 };
 
+function extractRoomCode(raw) {
+  const txt = String(raw || '').trim();
+  if (!txt) return '';
+  // Si pegaron el enlace completo (?room=XXXXX), extraer el código automáticamente
+  const m = txt.match(/[?&]room=([a-zA-Z0-9_-]+)/i);
+  if (m && m[1]) return m[1].toUpperCase();
+  return txt.replace(/^SALA\s+/i, '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+}
+
+$('inp-join-code').addEventListener('paste', () => {
+  setTimeout(() => {
+    const cleaned = extractRoomCode($('inp-join-code').value);
+    if (cleaned) $('inp-join-code').value = cleaned;
+  }, 0);
+});
+
 $('btn-join-room').onclick = async () => {
-  const code = $('inp-join-code').value.trim().toUpperCase();
+  const code = extractRoomCode($('inp-join-code').value);
+  $('inp-join-code').value = code;
   if (!code) {
-    setLobbyStatus('Ingresa el código de sala del Host.');
+    setLobbyStatus('Ingresa el código de sala del Host (ej: RATA7) o pega el link.');
     return;
   }
   setLobbyStatus(`Conectando con la cocina de ${code}...`);
