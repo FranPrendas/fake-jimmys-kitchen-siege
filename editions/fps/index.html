@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fake Jimmy's Kitchen Siege · Pixel Art FPS (Primera Persona)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+  <div id="world-overlay" class="world-overlay"></div>
+  <!-- HUD PRIMERA PERSONA (MIRA CENTRAL + ARMA PIXEL ART + AVISO DE CURSOR) -->
+  <div id="fps-crosshair" class="hidden"></div>
+  <div id="fps-lock-hint" class="hidden">🖱 Clic en el juego para mirar en Primera Persona · ESC libera cursor · ←/→ girar</div>
+  <canvas id="fps-weapon-canvas" width="220" height="140"></canvas>
+  <!-- Viñeta oscura cinematográfica de videojuego -->
+  <div class="screen-vignette"></div>
+
+  <!-- ======================== HUD IN-GAME (DIABLO + WOW) ======================== -->
+  <div id="hud-root" class="hud-root hidden">
+    <!-- TOP LEFT: WoW Raid Frames de la Guild -->
+    <aside class="raid-panel gothic-frame">
+      <div class="raid-header">
+        <span id="hud-guild-name" class="gothic-title">HERMANDAD DEL BOLLO</span>
+        <button id="hud-room-badge" class="wax-seal-btn" type="button" title="Clic para copiar enlace de invitación">SOLO</button>
+      </div>
+      <div id="raid-frames" class="raid-frames"></div>
+    </aside>
+
+    <!-- TOP CENTER: Quest Objective + Barra Ornada del Boss Fake Jimmy -->
+    <header class="top-center">
+      <div id="objective-bar" class="quest-ribbon">Avanza hacia la Despensa (Este →)</div>
+      <div id="boss-frame" class="boss-plate hidden">
+        <div class="boss-wing left"></div>
+        <div class="boss-wing right"></div>
+        <div class="boss-title-row">
+          <span id="boss-name" class="boss-name">FAKE JIMMY · CUSTODIO DEL PALO DE ESCOBA</span>
+          <span id="boss-phase-tag" class="boss-phase-tag">FASE I</span>
+        </div>
+        <div class="boss-hp-track">
+          <div id="boss-hp-lag" class="boss-hp-lag"></div>
+          <div id="boss-hp-fill" class="boss-hp-fill"></div>
+          <div class="boss-tick" style="left:33.3%"></div>
+          <div class="boss-tick" style="left:66.6%"></div>
+          <span id="boss-hp-text" class="boss-hp-text">3400 / 3400</span>
+        </div>
+        <div id="boss-cast-wrap" class="boss-cast-wrap hidden">
+          <div id="boss-cast-fill" class="boss-cast-fill"></div>
+          <span id="boss-cast-text" class="boss-cast-text">TRAGO DE CACIQUE · ¡INTERRUMPIR!</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- TOP RIGHT: Brújula Minimapa Circular + Monedas + Micro-Menú WoW -->
+    <aside class="top-right-cluster">
+      <div class="minimap-shell">
+        <canvas id="minimap-canvas" width="128" height="128"></canvas>
+        <div class="minimap-bezel"></div>
+        <span class="compass-n">N</span>
+        <span class="compass-e">E</span>
+        <span class="compass-s">S</span>
+        <span class="compass-w">O</span>
+      </div>
+
+      <div class="currency-plate">
+        <span class="cur-item" title="Bollos de Pan Sagrados"><i id="ico-bollo"></i><b id="hud-bollos">0</b></span>
+        <span class="cur-item" title="Polvo de Horno (Encantamientos)"><i id="ico-dust"></i><b id="hud-dust">0</b></span>
+        <span class="cur-item" title="Migajas de Oro"><i id="ico-gold"></i><b id="hud-gold">0</b></span>
+      </div>
+
+      <button id="hud-fps-pill" class="fps-pill" type="button" title="Clic para abrir Configuración de Gráficos y Audio [M]">-- FPS · AUTO</button>
+
+      <div class="micro-menu">
+        <button id="btn-inv" class="micro-btn" type="button" title="Equipo e Inventario [I]">
+          <span id="ico-btn-inv"></span><kbd>I</kbd>
+        </button>
+        <button id="btn-ench" class="micro-btn" type="button" title="Yunque de Encantamientos y Baúl de Guild [K]">
+          <span id="ico-btn-ench"></span><kbd>K</kbd>
+        </button>
+        <button id="btn-host-cfg" class="micro-btn hidden" type="button" title="Panel de Dificultad del Host [H]">
+          <span id="ico-btn-host"></span><kbd>H</kbd>
+        </button>
+        <button id="btn-audio-hud" class="micro-btn" type="button" title="Configuración de Gráficos y Audio [M]">
+          <span id="ico-btn-audio">⚙</span><kbd>M</kbd>
+        </button>
+        <button id="btn-mute" class="micro-btn" type="button" title="Silenciar / Activar Audio">
+          <span id="ico-btn-mute"></span>
+        </button>
+        <button id="btn-lobby" class="micro-btn danger" type="button" title="Volver a Selección de Personaje">
+          <span id="ico-btn-lobby"></span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Prompt contextual de interacción ([E]) -->
+    <div id="interact-prompt" class="interact-prompt hidden">Pulsa [E] para interactuar</div>
+
+    <!-- Banner cinematográfico central (Fases / Puertas / Eventos) -->
+    <div id="announce-banner" class="announce-banner hidden">
+      <div class="announce-orn">✦ ⚔ ✦</div>
+      <div id="announce-title" class="announce-title"></div>
+      <div id="announce-sub" class="announce-sub"></div>
+    </div>
+
+    <!-- BOTTOM LEFT: Chat Diegético Transparente (estilo WoW) -->
+    <section class="chat-panel">
+      <div id="chat-log" class="chat-log"></div>
+      <form id="chat-form" class="chat-form">
+        <input id="chat-input" type="text" maxlength="120" placeholder="[Enter] Hablar con la Guild..." autocomplete="off" />
+      </form>
+    </section>
+
+    <!-- BOTTOM CENTER: CONSOLA DIABLO (ORBES DE VIDA/MANÁ) + BARRA FORJADA WOW -->
+    <footer class="diablo-console">
+      <div id="skill-tooltip" class="rpg-tooltip hidden"></div>
+
+      <!-- ORBE IZQUIERDO: SANGRE / VIDA (DIABLO) -->
+      <div class="orb-housing hp-housing" title="Puntos de Vida y Escudo">
+        <div class="orb-glass">
+          <div id="hp-fill" class="orb-liquid hp-liquid"></div>
+          <div id="shield-fill" class="orb-shield-ring"></div>
+          <div class="orb-sheen"></div>
+          <div class="orb-values">
+            <span id="hp-text" class="orb-num">215/215</span>
+            <span class="orb-lbl">VIDA</span>
+          </div>
+        </div>
+        <div class="orb-bezel"></div>
+      </div>
+
+      <!-- CENTRO: BARRA DE ACCIÓN FORJADA + XP SEGMENTADA -->
+      <div class="action-chassis">
+        <div class="chassis-crest">
+          <div class="crest-line"></div>
+          <div id="hud-lvl-badge" class="lvl-medallion">NV 1</div>
+          <div class="crest-line"></div>
+        </div>
+
+        <div class="skills-row">
+          <div id="skill-slots" class="skill-slots"></div>
+          <div class="slots-divider"></div>
+          <div class="utility-slots">
+            <button id="slot-flask" class="skill-slot util" type="button" title="Frasco Biliar: Cura 42% PV y purifica (Tecla F)">
+              <span class="sk-key">F</span>
+              <span id="ico-flask" class="sk-icon"></span>
+              <span id="flask-qty" class="sk-sub">×3</span>
+              <div id="flask-cd" class="sk-cd"></div>
+            </button>
+            <button id="slot-dodge" class="skill-slot util" type="button" title="Esquive rápido con invulnerabilidad (ESPACIO)">
+              <span class="sk-key">SPC</span>
+              <span id="ico-dodge" class="sk-icon"></span>
+              <span class="sk-sub">ROLL</span>
+              <div id="dodge-cd" class="sk-cd"></div>
+            </button>
+            <button id="slot-interact" class="skill-slot util" type="button" title="Recoger Loot / Revivir aliado / Cofre / Yunque (Tecla E)">
+              <span class="sk-key">E</span>
+              <span id="ico-interact" class="sk-icon"></span>
+              <span class="sk-sub">USAR</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="xp-bar-wow" title="Experiencia y controles">
+          <div id="xp-fill" class="xp-fill"></div>
+          <div class="xp-notches">
+            <span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <span id="xp-text" class="xp-text">XP 0 / 120</span>
+        </div>
+      </div>
+
+      <!-- ORBE DERECHO: MANÁ / FERVOR (DIABLO) -->
+      <div class="orb-housing mana-housing" title="Maná / Fervor">
+        <div class="orb-glass">
+          <div id="mana-fill" class="orb-liquid mana-liquid"></div>
+          <div class="orb-sheen"></div>
+          <div class="orb-values">
+            <span id="mana-text" class="orb-num">100/100</span>
+            <span class="orb-lbl">FERVOR</span>
+          </div>
+        </div>
+        <div class="orb-bezel"></div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ======================== LOBBY: SELECCIÓN DE PERSONAJE 3D (DIABLO / WOW) ======================== -->
+  <section id="lobby-overlay" class="lobby-stage">
+    <!-- Título Flotante Superior -->
+    <header class="game-logo-banner">
+      <div class="logo-eyebrow">✦ EDICIÓN HD-2D PIXEL ART ISOMÉTRICO ✦</div>
+      <h1 class="game-logo">FAKE JIMMY'S KITCHEN SIEGE</h1>
+      <div class="logo-sub">Asedio Pixel-Art en 3D · 60 FPS Ultra-Fluido · Roba el Bollo de Pan</div>
+    </header>
+
+    <!-- ALA IZQUIERDA: Forja de Héroe y 4 Clases -->
+    <aside class="lobby-wing left gothic-frame">
+      <div class="wing-head">
+        <h2>FORJA DE HÉROE</h2>
+        <div class="save-actions">
+          <button id="btn-export-char" class="stone-mini-btn" type="button" title="Exportar código de tu rata">Exportar</button>
+          <button id="btn-import-char" class="stone-mini-btn" type="button" title="Importar código de rata">Importar</button>
+        </div>
+      </div>
+
+      <div class="name-plate-row">
+        <input id="inp-rat-name" class="gothic-input" type="text" maxlength="16" value="SOR ROEDOR" placeholder="NOMBRE DE TU RATA" />
+        <div id="lobby-char-meta" class="meta-seal">Nv.1 · 0 Pan</div>
+      </div>
+
+      <div class="ornate-divider"></div>
+      <div class="wing-section">CLASE DE GUILD</div>
+      <div id="lobby-class-grid" class="class-grid"></div>
+
+      <div class="ornate-divider"></div>
+      <div class="wing-section">ATAVÍO Y PELAJE</div>
+      <div id="lobby-appearance" class="appearance-grid"></div>
+    </aside>
+
+    <!-- CENTRO INFERIOR: Placa Heroica sobre la Rata Pixel-Art 2.5D en vivo -->
+    <div class="center-hero-plaque">
+      <div class="turntable-hint">✦ SPRITES PIXEL ART HD-2D EN MUNDO 3D ISOMÉTRICO ✦</div>
+      <div id="hero-plaque-class" class="plaque-class">PENITENTE DE LA HOJA</div>
+      <div id="hero-plaque-passive" class="plaque-passive">Voto de Sangre: +22% daño contra enemigos que sufren Sangrado.</div>
+      <div class="plaque-actions">
+        <button id="btn-lobby-audio" class="stone-mini-btn audio-pill-btn" type="button" title="Configurar Gráficos, Calidad FPS, Música y SFX [M]">⚙ Gráficos y Audio</button>
+      </div>
+      <div class="plaque-models" id="loaded-models-status">Motor HD-2D Pixel Art · Carga instantánea · Optimizado para 60 FPS</div>
+    </div>
+
+    <!-- ALA DERECHA: Piedra de Incursión (Host / Unirse) -->
+    <aside class="lobby-wing right gothic-frame">
+      <div class="wing-tabs">
+        <button id="tab-host" class="wing-tab active" type="button">SER HOST (GUILD)</button>
+        <button id="tab-join" class="wing-tab" type="button">UNIRSE A SALA</button>
+      </div>
+
+      <!-- Panel HOST -->
+      <div id="pane-host" class="tab-pane">
+        <label class="gothic-field">
+          <span>NOMBRE DE LA HERMANDAD</span>
+          <input id="inp-guild-name" class="gothic-input" type="text" maxlength="24" value="Hermandad del Bollo" />
+        </label>
+
+        <div class="ornate-divider"></div>
+        <div class="wing-section">PIEDRA DE DIFICULTAD</div>
+        <div id="difficulty-presets" class="preset-grid"></div>
+
+        <details class="advanced-sliders">
+          <summary>Ajustes Avanzados de Dificultad ▾</summary>
+          <div class="sliders-grid">
+            <label class="slider-row"><span>Vida Jimmy <b id="val-boss-hp">1.0x</b></span><input id="rng-boss-hp" type="range" min="0.5" max="5" step="0.1" value="1" /></label>
+            <label class="slider-row"><span>Daño Jimmy <b id="val-boss-dmg">1.0x</b></span><input id="rng-boss-dmg" type="range" min="0.5" max="3.5" step="0.1" value="1" /></label>
+            <label class="slider-row"><span>Vida Mobs <b id="val-mob-hp">1.0x</b></span><input id="rng-mob-hp" type="range" min="0.5" max="4" step="0.1" value="1" /></label>
+            <label class="slider-row"><span>Daño Mobs <b id="val-mob-dmg">1.0x</b></span><input id="rng-mob-dmg" type="range" min="0.5" max="3" step="0.1" value="1" /></label>
+            <label class="slider-row"><span>Drop % <b id="val-drop-mult">1.0x</b></span><input id="rng-drop-mult" type="range" min="0.5" max="4" step="0.1" value="1" /></label>
+            <label class="slider-row"><span>Máx. Ratas <b id="val-max-players">8</b></span><input id="rng-max-players" type="range" min="1" max="8" step="1" value="8" /></label>
+          </div>
+        </details>
+
+        <label class="gothic-field">
+          <span>CONTROL DE FAKE JIMMY (SOLO CON 2+ JUGADORES)</span>
+          <select id="sel-jimmy-mode" class="gothic-input">
+            <option value="ai">IA Clásica (Todos son Ratas)</option>
+            <option value="random">Jugador Aleatorio (2+ jugadores)</option>
+            <option value="select">Elegir Jugador en Sala [H] (2+ jugadores)</option>
+          </select>
+        </label>
+
+        <label class="gothic-check">
+          <input id="chk-start-boss" type="checkbox" />
+          <span>Atajo de práctica: saltar directo a <b>Fake Jimmy</b></span>
+        </label>
+
+        <div class="launch-buttons">
+          <button id="btn-start-host" class="forged-btn crimson" type="button">ABRIR SALA DE GUILD (HASTA 8)</button>
+          <button id="btn-start-solo" class="forged-btn iron" type="button">INICIAR SOLO (LOCAL)</button>
+        </div>
+      </div>
+
+      <!-- Panel JOIN -->
+      <div id="pane-join" class="tab-pane hidden">
+        <p class="lore-note">
+          Introduce el código de sala del Host para unirte a la misma cocina. Tu rata, equipo y Bollos de Pan se guardan en tu PC.
+        </p>
+        <label class="gothic-field">
+          <span>CÓDIGO DE SALA O LINK DE INVITACIÓN</span>
+          <input id="inp-join-code" class="gothic-input code-input" type="text" maxlength="160" placeholder="EJ: RATA7" />
+        </label>
+        <button id="btn-join-room" class="forged-btn crimson" type="button">ENTRAR A LA INCURSIÓN</button>
+      </div>
+
+      <div id="lobby-status" class="lobby-status"></div>
+    </aside>
+  </section>
+
+  <!-- ======================== GRIMORIO DE EQUIPO E INVENTARIO [I] ======================== -->
+  <section id="modal-inventory" class="modal-backdrop hidden">
+    <div class="grimoire-window wide gothic-frame">
+      <div class="modal-head">
+        <h2>EQUIPO Y MOCHILA · <span id="inv-char-name">SOR ROEDOR</span></h2>
+        <button class="close-modal-btn" data-close="modal-inventory" type="button">✕</button>
+      </div>
+      <div class="inv-layout">
+        <div class="inv-left">
+          <div class="wing-section">ARMADURA Y RELIQUIAS (CLIC PARA QUITAR)</div>
+          <div id="equipped-slots" class="equipped-slots"></div>
+          <div class="wing-section">ATRIBUTOS DE COMBATE</div>
+          <div id="char-stats-box" class="stats-grid"></div>
+        </div>
+        <div class="inv-right">
+          <div class="wing-section">ALFORJA DE LA RATA (<span id="inv-count">0</span> / 36)</div>
+          <div id="inventory-grid" class="inventory-grid"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================== YUNQUE & BAÚL DE HERMANDAD [K] ======================== -->
+  <section id="modal-enchant" class="modal-backdrop hidden">
+    <div class="grimoire-window wide gothic-frame">
+      <div class="modal-head">
+        <h2>YUNQUE DE ENCANTAMIENTOS Y BAÚL DE GUILD</h2>
+        <button class="close-modal-btn" data-close="modal-enchant" type="button">✕</button>
+      </div>
+      <div class="inv-layout">
+        <div class="inv-left">
+          <div class="wing-section">ENCANTAR EQUIPO · POLVO DE HORNO: <b id="ench-dust-val">0</b></div>
+          <label class="gothic-field">
+            <span>PIEZA EQUIPADA</span>
+            <select id="sel-ench-slot" class="gothic-input"></select>
+          </label>
+          <div id="enchant-list" class="enchant-list"></div>
+        </div>
+        <div class="inv-right">
+          <div class="wing-section">BAÚL COMPARTIDO DE LA GUILD (HOST)</div>
+          <p class="lore-note">Deposita objetos desde tu Alforja [I] para que cualquier amigo de la hermandad los tome.</p>
+          <div id="guild-bank-grid" class="inventory-grid"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================== PANEL DEL HOST EN VIVO [H] ======================== -->
+  <section id="modal-host-live" class="modal-backdrop hidden">
+    <div class="grimoire-window gothic-frame">
+      <div class="modal-head">
+        <h2>PIEDRA DEL HOST · DIFICULTAD Y REINICIO</h2>
+        <button class="close-modal-btn" data-close="modal-host-live" type="button">✕</button>
+      </div>
+      <p class="lore-note">Ajusta la cocina y reinicia la incursión para toda la guild.</p>
+      <div id="live-presets" class="preset-grid"></div>
+      <div class="sliders-grid">
+        <label class="slider-row"><span>Vida Jimmy <b id="lv-boss-hp">1.0x</b></span><input id="lr-boss-hp" type="range" min="0.5" max="5" step="0.1" value="1" /></label>
+        <label class="slider-row"><span>Daño Jimmy <b id="lv-boss-dmg">1.0x</b></span><input id="lr-boss-dmg" type="range" min="0.5" max="3.5" step="0.1" value="1" /></label>
+        <label class="slider-row"><span>Vida Mobs <b id="lv-mob-hp">1.0x</b></span><input id="lr-mob-hp" type="range" min="0.5" max="4" step="0.1" value="1" /></label>
+        <label class="slider-row"><span>Drop % <b id="lv-drop">1.0x</b></span><input id="lr-drop" type="range" min="0.5" max="4" step="0.1" value="1" /></label>
+      </div>
+      <label class="gothic-field">
+        <span>CONTROL DE FAKE JIMMY (REQUIERE 2+ JUGADORES)</span>
+        <select id="sel-live-jimmy-mode" class="gothic-input">
+          <option value="ai">IA Clásica (Todos son Ratas)</option>
+          <option value="random">Jugador Aleatorio</option>
+          <option value="select">Elegir quién controla a Fake Jimmy</option>
+        </select>
+      </label>
+      <label id="wrap-live-jimmy-player" class="gothic-field hidden">
+        <span>JUGADOR QUE SERÁ FAKE JIMMY</span>
+        <select id="sel-live-jimmy-player" class="gothic-input"></select>
+      </label>
+      <label class="gothic-check">
+        <input id="lchk-boss" type="checkbox" />
+        <span>Iniciar directo en el Altar de Fake Jimmy</span>
+      </label>
+      <div class="launch-buttons">
+        <button id="btn-apply-restart" class="forged-btn crimson" type="button">APLICAR Y REINICIAR INCURSIÓN</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================== CONFIGURACIÓN DE AUDIO Y MÚSICA [M] ======================== -->
+  <section id="modal-audio" class="modal-backdrop hidden">
+    <div class="grimoire-window gothic-frame">
+      <div class="modal-head">
+        <h2>CONFIGURACIÓN · GRÁFICOS Y AUDIO</h2>
+        <button class="close-modal-btn" data-close="modal-audio" type="button">✕</button>
+      </div>
+      <div class="audio-now-playing">
+        <span>SONANDO:</span>
+        <b id="aud-now-playing">Start Menu Screen · 0xabad1dea</b>
+      </div>
+      <div class="audio-sliders">
+        <label class="slider-row"><span>Volumen Maestro <b id="val-aud-master">78%</b></span><input id="rng-aud-master" type="range" min="0" max="100" step="1" value="78" /></label>
+        <label class="slider-row"><span>Música Épica <b id="val-aud-music">44%</b></span><input id="rng-aud-music" type="range" min="0" max="100" step="1" value="44" /></label>
+        <label class="slider-row"><span>Efectos de Combate y UI (SFX) <b id="val-aud-sfx">85%</b></span><input id="rng-aud-sfx" type="range" min="0" max="100" step="1" value="85" /></label>
+      </div>
+      <div class="audio-toggles">
+        <label class="gothic-check"><input id="chk-aud-music" type="checkbox" checked /><span>Activar Música</span></label>
+        <label class="gothic-check"><input id="chk-aud-sfx" type="checkbox" checked /><span>Activar Efectos (SFX)</span></label>
+      </div>
+      <label class="gothic-field">
+        <span>MODO DE BANDA SONORA</span>
+        <select id="sel-aud-mode" class="gothic-input">
+          <option value="auto">Automático (Lobby / Mazmorra / Fake Jimmy)</option>
+          <option value="lobby">Forzar: Tema del Lobby</option>
+          <option value="dungeon">Forzar: Marcha de la Mazmorra</option>
+          <option value="boss">Forzar: Combate contra Fake Jimmy</option>
+        </select>
+      </label>
+      <label class="gothic-field">
+        <span>CALIDAD GRÁFICA (SI TE VA LENTO, BAJALA) · <b id="gfx-fps">-- FPS</b></span>
+        <select id="sel-gfx-quality" class="gothic-input">
+          <option value="auto">Automática (baja sola si hay lag)</option>
+          <option value="high">Alta (bloom, sombras, rayos de luz)</option>
+          <option value="medium">Media (sin bloom)</option>
+          <option value="low">Baja (PC lenta / laptop)</option>
+        </select>
+      </label>
+      <div class="audio-actions-row">
+        <button id="btn-aud-test" class="forged-btn iron" type="button">PROBAR SFX</button>
+        <button id="btn-aud-mute-all" class="forged-btn crimson" type="button">SILENCIAR TODO</button>
+      </div>
+      <div class="audio-credits">Música: 0xabad1dea/glorytales (CC-BY 4.0) · Efectos y Bordes UI: Kenney.nl (CC0)</div>
+    </div>
+  </section>
+
+  <!-- ======================== SALA DE ESPERA DE LA GUILD (PRE-DUNGEON) ======================== -->
+  <section id="modal-waiting-room" class="modal-backdrop hidden">
+    <div class="grimoire-window wide gothic-frame">
+      <div class="modal-head">
+        <h2>SALA DE ESPERA · <span id="wr-room-code">SALA ----</span></h2>
+        <button id="btn-wr-copy-link" class="stone-mini-btn" type="button">📋 Copiar Link de Invitación</button>
+      </div>
+      <div class="inv-layout">
+        <div class="inv-left">
+          <div class="wing-section">INTEGRANTES CONECTADOS (<span id="wr-count">1</span> / <span id="wr-max">8</span>)</div>
+          <div id="wr-roster" class="wr-roster"></div>
+          <div class="wing-section">ESCALADO AUTOMÁTICO DE DIFICULTAD</div>
+          <div id="wr-scaling-box" class="stats-grid"></div>
+        </div>
+        <div class="inv-right">
+          <div id="wr-host-controls" class="tab-pane">
+            <div class="wing-section">CONFIGURACIÓN DEL HOST ANTES DE INICIAR</div>
+            <div id="wr-presets" class="preset-grid"></div>
+            <label class="gothic-field">
+              <span>CONTROL DE FAKE JIMMY (CON 2+ JUGADORES)</span>
+              <select id="wr-jimmy-mode" class="gothic-input">
+                <option value="ai">IA Clásica (Todos son Ratas)</option>
+                <option value="random">Jugador Aleatorio</option>
+                <option value="select">Elegir quién controla a Fake Jimmy</option>
+              </select>
+            </label>
+            <label id="wr-jimmy-player-wrap" class="gothic-field hidden">
+              <span>JUGADOR QUE SERÁ FAKE JIMMY</span>
+              <select id="wr-jimmy-player" class="gothic-input"></select>
+            </label>
+            <label class="gothic-check">
+              <input id="wr-chk-boss" type="checkbox" />
+              <span>Atajo de práctica: saltar directo a Fake Jimmy</span>
+            </label>
+            <div class="launch-buttons">
+              <button id="btn-wr-start" class="forged-btn crimson" type="button">⚔ INICIAR DUNGEON (1 JUGADOR)</button>
+              <button id="btn-wr-leave" class="forged-btn iron" type="button">CERRAR SALA Y VOLVER</button>
+            </div>
+          </div>
+          <div id="wr-client-wait" class="tab-pane hidden">
+            <p class="lore-note">
+              ¡Ya estás dentro de la sala! Espera a que el Host termine de reunir a la guild y pulse <b>Iniciar Dungeon</b>.
+              La dificultad se ajustará automáticamente según cuántos entren.
+            </p>
+            <button id="btn-wr-leave-client" class="forged-btn iron" type="button">SALIR DE LA SALA</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================== VICTORIA (BOLLO) O DERROTA (WIPE) ======================== -->
+  <section id="modal-result" class="modal-backdrop hidden">
+    <div class="grimoire-window result-modal gothic-frame">
+      <div id="result-badge" class="result-badge"></div>
+      <h2 id="result-title">¡VICTORIA!</h2>
+      <p id="result-desc" class="result-desc"></p>
+      <div id="result-stats" class="result-stats"></div>
+      <div class="launch-buttons">
+        <button id="btn-result-retry" class="forged-btn crimson" type="button">NUEVA INCURSIÓN (HOST)</button>
+        <button id="btn-result-close" class="forged-btn iron" type="button">SEGUIR RECOGIENDO LOOT</button>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

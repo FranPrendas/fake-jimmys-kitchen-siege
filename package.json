@@ -5,8 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host",
-    "build": "vite build",
-    "preview": "vite preview --host"
+    "build": "node scripts/build-all.mjs",
+    "build:3d": "vite build",
+    "preview": "vite preview --host",
+    "server": "node hub/server.mjs"
   },
   "dependencies": {
     "peerjs": "^1.5.4",

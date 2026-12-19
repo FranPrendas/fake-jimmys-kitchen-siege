@@ -3,6 +3,36 @@
   publish = "dist"
 
 [[redirects]]
+  from = "/3d"
+  to = "/3d/"
+  status = 301
+
+[[redirects]]
+  from = "/pixelart"
+  to = "/pixelart/"
+  status = 301
+
+[[redirects]]
+  from = "/fps"
+  to = "/fps/"
+  status = 301
+
+[[redirects]]
+  from = "/3d/*"
+  to = "/3d/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/pixelart/*"
+  to = "/pixelart/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/fps/*"
+  to = "/fps/index.html"
+  status = 200
+
+[[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200

@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fake Jimmy's Kitchen Siege · Selector de Ediciones</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Crimson+Pro:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0c070b;
+      --panel: rgba(24, 15, 20, 0.92);
+      --gold: #d9ad4e;
+      --gold-hi: #ffe399;
+      --red: #9c1f24;
+      --text: #efe3cf;
+      --muted: #b8a391;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 50% 15%, rgba(180, 58, 28, 0.25), transparent 55%),
+        radial-gradient(circle at 20% 85%, rgba(90, 42, 138, 0.22), transparent 50%),
+        var(--bg);
+      color: var(--text);
+      font-family: 'Crimson Pro', Georgia, serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 34px 20px 44px;
+    }
+    .kicker {
+      font-family: 'Cinzel', serif;
+      letter-spacing: 3px;
+      font-size: 12px;
+      color: var(--gold);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    h1 {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(28px, 4.4vw, 48px);
+      text-align: center;
+      background: linear-gradient(180deg, #fff3c7 0%, #e0ab44 55%, #9c681c 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.85));
+      margin-bottom: 8px;
+    }
+    .sub {
+      color: var(--muted);
+      font-size: 18px;
+      text-align: center;
+      max-width: 680px;
+      margin-bottom: 20px;
+    }
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 28px;
+    }
+    .pill {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(217, 173, 78, 0.45);
+      background: rgba(18, 11, 15, 0.85);
+      font-size: 14px;
+      color: var(--gold-hi);
+    }
+    .copy-btn {
+      cursor: pointer;
+      padding: 7px 16px;
+      border-radius: 6px;
+      border: 1px solid var(--gold);
+      background: linear-gradient(180deg, #7d191e, #4a0d11);
+      color: #fff2d1;
+      font-family: 'Cinzel', serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .copy-btn:hover { transform: translateY(-1px); filter: brightness(1.15); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 22px;
+      width: 100%;
+      max-width: 1120px;
+    }
+    .card {
+      position: relative;
+      background: var(--panel);
+      border: 1px solid rgba(217, 173, 78, 0.55);
+      border-radius: 10px;
+      padding: 24px 22px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65), inset 0 0 28px rgba(217, 173, 78, 0.06);
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: var(--gold-hi);
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.8), 0 0 24px rgba(217, 173, 78, 0.22);
+    }
+    .badge {
+      align-self: flex-start;
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      letter-spacing: 1.4px;
+      padding: 4px 10px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+    .b-3d { background: rgba(65, 138, 255, 0.18); color: #80bfff; border: 1px solid rgba(128, 191, 255, 0.45); }
+    .b-iso { background: rgba(255, 176, 46, 0.18); color: #ffd470; border: 1px solid rgba(255, 212, 112, 0.45); }
+    .b-fps { background: rgba(255, 78, 78, 0.18); color: #ff8a8a; border: 1px solid rgba(255, 138, 138, 0.45); }
+    .card h2 {
+      font-family: 'Cinzel', serif;
+      font-size: 22px;
+      color: var(--gold-hi);
+    }
+    .card p {
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.45;
+      flex: 1;
+    }
+    .features {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 14.5px;
+      color: #dfd0be;
+      padding: 8px 0;
+      border-top: 1px solid rgba(217, 173, 78, 0.18);
+      border-bottom: 1px solid rgba(217, 173, 78, 0.18);
+    }
+    .play-btn {
+      display: block;
+      text-align: center;
+      text-decoration: none;
+      padding: 12px 16px;
+      border-radius: 6px;
+      font-family: 'Cinzel', serif;
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: 1.2px;
+      color: #fff6dc;
+      background: linear-gradient(180deg, #b8252b 0%, #6e1015 100%);
+      border: 1px solid #f0c259;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+      transition: filter 0.15s ease, transform 0.15s ease;
+    }
+    .play-btn:hover { filter: brightness(1.15); transform: scale(1.01); }
+    .footer-note {
+      margin-top: 28px;
+      color: var(--muted);
+      font-size: 14px;
+      text-align: center;
+      max-width: 720px;
+    }
+  </style>
+</head>
+<body>
+  <div class="kicker">✦ Crónicas del Osario Culinario · Servidor Unificado ✦</div>
+  <h1>FAKE JIMMY'S KITCHEN SIEGE</h1>
+  <p class="sub">Elige la edición que quieres jugar con tu guild. Las 3 versiones comparten el mismo servidor WebSocket en tu PC sin límites NAT.</p>
+
+  <div class="top-bar">
+    <span id="srv-status" class="pill">🟢 Servidor PC WebSocket activo</span>
+    <button id="btn-copy-hub" class="copy-btn" type="button">📋 Copiar Link del Launcher</button>
+  </div>
+
+  <main class="grid">
+    <article class="card">
+      <span class="badge b-3d">Edición 3D Clásica</span>
+      <h2>Cocina 3D · Vista Diablo</h2>
+      <p>Modelos 3D completos, iluminación dinámica, cámara aérea estilo Diablo y toda la mazmorra contra Fake Jimmy.</p>
+      <ul class="features">
+        <li>⚔ 4 clases de rata + inventario y encantamientos</li>
+        <li>🏰 Mazmorra 3D con 5 zonas y cofres de botín</li>
+        <li>🌐 Multijugador hasta 8 jugadores en directo</li>
+      </ul>
+      <a class="play-btn" href="./3d/">JUGAR VERSIÓN 3D</a>
+    </article>
+
+    <article class="card">
+      <span class="badge b-iso">HD-2D · 128-Bit</span>
+      <h2>Pixel Art Isométrica 3/4</h2>
+      <p>Sprites pixel art de alta resolución con equipo visible, props 3D pixel art, animaciones de escoba y Sala de Espera con escalado automático.</p>
+      <ul class="features">
+        <li>👑 Fake Jimmy jugable (IA, Aleatorio o Elegir jugador)</li>
+        <li>🔥 6 zonas enormes + VFX de escoba y habilidades</li>
+        <li>⚖ Sala de Espera que escala dificultad por grupo</li>
+      </ul>
+      <a class="play-btn" href="./pixelart/">JUGAR PIXEL ART ISOMÉTRICA</a>
+    </article>
+
+    <article class="card">
+      <span class="badge b-fps">¡Nueva! · Doom / Hexen</span>
+      <h2>Pixel Art Primera Persona</h2>
+      <p>Vive el asedio desde los ojos de tu rata (o de Fake Jimmy) con arma pixel art equipada en pantalla y puntería con mira central.</p>
+      <ul class="features">
+        <li>🎯 Mouse-look en primera persona + arma equipada en HUD</li>
+        <li>🧹 Controla a Fake Jimmy en 1ª persona con su escoba</li>
+        <li>⚔ Todo el contenido co-op, 6 zonas y Sala de Espera</li>
+      </ul>
+      <a class="play-btn" href="./fps/">JUGAR PRIMERA PERSONA (FPS)</a>
+    </article>
+  </main>
+
+  <p class="footer-note">
+    💡 Consejo: Para jugar juntos, el Host y sus amigos deben entrar a la <b>misma edición</b>. Dentro de la Sala de Espera puedes pulsar <b>Copiar Link de Invitación</b> para que tus compas entren directo a tu sala.
+  </p>
+
+  <script>
+    fetch('./api/ws-health')
+      .then((r) => r.json())
+      .then((d) => {
+        const el = document.getElementById('srv-status');
+        if (d && d.ws) el.textContent = `🟢 Servidor PC WebSocket activo · Salas abiertas: ${d.rooms || 0}`;
+      })
+      .catch(() => {
+        const el = document.getElementById('srv-status');
+        if (el) el.textContent = '🌐 Modo Online Estático (Netlify · WebRTC)';
+      });
+
+    document.getElementById('btn-copy-hub').onclick = () => {
+      const btn = document.getElementById('btn-copy-hub');
+      navigator.clipboard?.writeText(window.location.href).then(() => {
+        btn.textContent = '✅ ¡Link Copiado!';
+        setTimeout(() => { btn.textContent = '📋 Copiar Link del Launcher'; }, 2000);
+      }).catch(() => prompt('Copia este link para tus amigos:', window.location.href));
+    };
+  </script>
+</body>
+</html>
